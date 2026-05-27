@@ -1,132 +1,165 @@
-![Hero Banner](hero-banner.jpg)
+# Nous Branding — MultiModel
 
-# Hermes: Theia — Codex Vision Skill
+![Banner](banner.png)
 
-A Hermes Agent skill for image analysis and generation via the OpenAI Codex CLI.
+*Above: A 21:9 banner generated with this pipeline.*
+
+![Styles Banner](banner2.png)
+
+*Above: 18 generated posters in a dense collage — showcasing the full range of Nous visual identity lanes.*
+
+**Nous Research visual identity, model-agnostic.**  
+Forked from [hermes-theia-codex-vision](https://github.com/plntrprotocol/hermes-theia-codex-vision) and [nous-branding](https://github.com/plntrprotocol/nous-branding). Works with any image generation backend.
+
+---
 
 ## What It Does
 
-- **Image analysis** — Describe, QA, and understand images via Codex's vision capabilities
-- **Image generation** — Generate new images using Codex's built-in `image_gen` tool (GPT-image-2)
-- **Identity-preserve generation** — Use reference images to maintain consistent identity across generated portraits
-- **Batch generation** — Generate multiple images from a shared reference with a prompt file
+| Capability | How |
+|---|---|
+| **Image generation** | Text-to-image or image-to-image via any API (OpenAI-compatible, local, etc.) |
+| **Analog post-processing** | 14-step imprint pipeline — risograph grain, CRT scanlines, xerox decay, plate wobble, ink bleed, paper texture, palette compression |
+| **Image analysis** | Describe, QA, and understand images via any vision model |
+| **Batch generation** | Generate multiple images from a prompt file, with optional shared reference |
+| **Identity-preserve** | Pass reference images with `--image ref.jpg` for consistent characters/style |
+
+## Quick Start
+
+### How it works
+
+1. **Configure your API** — Pick any image generation model (3 examples below)
+2. **Generate images** — Text-to-image, with style references, or batch
+3. **Post-process** — Run the imprint pipeline for analog print aesthetics
+4. **Composite** — For banners: generate panels → composite with PIL → imprint
+
+### 1. Configure your API
+
+Edit `scripts/generate_image.py` and set your endpoint + key:
+
+```python
+# Example: OpenAI (DALL-E 3)
+API_URL = "https://api.openai.com/v1/images/generations"
+API_KEY = "sk-..."
+MODEL = "dall-e-3"
+
+# Example: Stability AI
+# API_URL = "https://api.stability.ai/v2beta/stable-image/generate/sd3"
+# API_KEY = "sk-..."
+# MODEL = "sd3-large"
+
+# Example: Any OpenAI-compatible endpoint
+# API_URL = "https://your-provider.com/v1/images/generations"
+# API_KEY = "your-key"
+# MODEL = "your-model"
+```
+
+Same for vision analysis in `scripts/analyze_image.py`.
+
+### 2. Generate images
+
+```bash
+# Single image
+python scripts/generate_image.py "A portrait at dawn in a forest" out.jpg
+
+# With style reference + auto imprint
+python scripts/generate_image.py --image ref.jpg \
+  "Same aesthetic, different subject" out.jpg --postprocess
+
+# Multiple references
+python scripts/generate_image.py --image face.jpg --image scene.jpg \
+  "Place person from image 1 into scene from image 2" out.jpg
+
+# Batch generation
+python scripts/batch_generate.py --image ref.jpg prompts.txt ./output
+
+# Post-process existing image
+python scripts/postprocess.py raw.png final.png --mode imprint --intensity 0.7
+
+# Analyze an image
+python scripts/analyze_image.py photo.jpg "Describe this"
+```
+
+## Banner Example
+
+This banner was generated entirely with the pipeline below — 9 panels via image generation, composited with PIL, imprint post-processed:
+
+```bash
+python scripts/gen_panels.py           # generate 9 panels
+python scripts/composite_banner.py     # composite into 21:9 grid
+python scripts/postprocess.py \
+  output/nous-branding-banner-composite-raw.jpg \
+  output/nous-branding-banner-composite-imprint.png \
+  --mode imprint --intensity 0.4
+```
+
+## Pipeline
+
+```
+prompt + [--image refs] → Image API → raw output → Imprint post-process → final
+                                              ├─ risograph grain
+                                              ├─ xerox thresholding
+                                              ├─ registration offset
+                                              ├─ plate wobble
+                                              ├─ CRT scanlines
+                                              ├─ ink bleed
+                                              ├─ paper texture
+                                              ├─ palette compression
+                                              └─ ... 6 more effects
+```
 
 ## Requirements
 
 | Requirement | Details |
 |---|---|
-| **Codex CLI** | `npm install -g @openai/codex` |
-| **ChatGPT Plus** | Required for image generation (OAuth, not API key) |
-| **Auth** | `codex auth login` completed — valid `~/.codex/auth.json` |
+| **Image generation API** | Any OpenAI-compatible API, local model, or custom backend. Configure endpoint + key in `scripts/generate_image.py` |
+| **Vision API** | Any vision-capable model. Configure in `scripts/analyze_image.py` |
+| **Python libs** | Pillow + numpy (pre-installed with Hermes) |
 
-Codex uses **ChatGPT Plus OAuth tokens**, not an API key. `~/.codex/auth.json` has `"auth_mode": "chatgpt"` and `"OPENAI_API_KEY": null`. If tokens are invalidated, re-auth via `codex auth login`.
-
-OpenRouter does **not** support image generation (404 on `/v1/images/generations`).
-
-## Quick Start
-
-### Analyze an Image
-
-```bash
-cd /path/to/images && codex exec \
-  "Describe this image in detail" \
-  --image photo.jpg \
-  --skip-git-repo-check
-```
-
-### Generate an Image (No Reference)
-
-```bash
-cd /path/to/output
-codex exec --skip-git-repo-check -s workspace-write --add-dir /path/to/output \
-  "Generate a photorealistic portrait. Save to /path/to/output/result.jpg"
-```
-
-### Generate with Reference (Identity-Preserve)
-
-```bash
-codex exec --skip-git-repo-check -s workspace-write \
-  --add-dir /path/to/references \
-  -i primary-reference.jpg \
-  --add-dir /path/to/output \
-  "Generate a portrait. Reference identity from attached image. Save to /path/to/output/result.jpg"
-```
-
-### Use the Helper Scripts
-
-```bash
-# Single image with reference
-./scripts/generate_with_reference.sh ~/refs/primary.jpg ~/output/portrait.jpg "Generate a portrait: [description]"
-
-# Analyze an image
-./scripts/analyze_image.sh /path/to/photo.jpg
-
-# Batch generation from prompt file
-./scripts/batch_generate.sh ~/refs/primary.jpg ~/output prompts.txt
-```
-
-## Skill Structure
+## Project Structure
 
 ```
-SKILL.md                              # Main skill documentation
-scripts/
-  generate_with_reference.sh          # Single image generation with reference
-  analyze_image.sh                    # Image analysis via Codex vision
-  batch_generate.sh                   # Batch generation from prompt file
-references/
-  identity-constants-template.md      # Template for documenting entity identities
+.
+├── SKILL.md                     # Hermes skill definition
+├── README.md                    # this file
+├── .gitignore                   # prevents key/image leaks
+├── banner.png                   # Example banner output
+├── scripts/
+│   ├── generate_image.py        # Image gen + --image refs + --postprocess
+│   ├── batch_generate.py        # Batch gen with optional shared reference
+│   ├── analyze_image.py         # Vision analysis
+│   ├── postprocess.py           # 14-step analog print pipeline
+│   ├── gen_panels.py            # Generate banner panel images (no text)
+│   ├── gen_anime_portal.py      # Generate 4 poster tiles
+│   └── composite_banner.py      # Composite panels into 4K 21:9 grid + text
+├── references/                  # Style docs, design language, lane audits
+│   ├── nous-branding-skill.md   # Upstream Nous branding style guide (v2.1)
+│   ├── design.md                # Core design principles
+│   ├── design-language.md       # Visual language spec
+│   ├── pitfalls.md              # Known gotchas
+│   ├── reference-index.md       # Reference image index
+│   ├── reference-catalog.md     # Full reference catalog
+│   ├── identity-constants-template.md
+│   ├── v8-pipeline-notes.md     # Legacy pipeline docs
+│   ├── v9-imprint-pipeline.md   # Current imprint pipeline spec
+│   ├── v10-*.md / v11-*.md     # Style lane audits & candidates
+│   └── x-posts/                 # Nous X/Twitter reference screenshots
+├── nous-assets/                 # Style reference images (from upstream)
+│   ├── references/              # Character & style reference PNGs/JPGs
+│   └── palettes/                # Color palette references
+└── output/                      # Final images
 ```
 
-## Key Concepts
+## Why MultiModel?
 
-### Writable Sandbox
+The upstream projects require **Codex CLI + ChatGPT Plus** for image generation. This fork rewrites the execution layer to work with any model:
 
-Codex runs read-only by default. For image generation, you **must** use `-s workspace-write` and `--add-dir` for every directory Codex needs to access:
-
-```bash
-codex exec --skip-git-repo-check -s workspace-write --add-dir /target/dir "... Save to /target/dir/output.jpg"
-```
-
-### Non-TTY Prompt Handling (Hermes Terminal)
-
-In Hermes terminal sessions (non-TTY), pipe prompts via `printf` for reliable delivery:
-
-```bash
-printf '%s' "Generate a portrait. Save to /target/output.jpg" | \
-  codex exec --skip-git-repo-check -s workspace-write --add-dir /target/dir -
-```
-
-### Output Path Resolution
-
-Codex writes to `$CODEX_HOME/generated_images/<session_id>/ig_XXXX.png` first. Copy/convert to your final destination afterward:
-
-```bash
-SESSION=$(ls -lt ~/.codex/generated_images/ | head -1 | awk '{print $NF}')
-sips -s format jpeg ~/.codex/generated_images/$SESSION/ig_*.png --out /target/output.jpg
-```
-
-### Prompt Verbosity
-
-| Style | Speed | Quality | Use When |
-|---|---|---|---|
-| Brief (single-line) | ~60s | Good | Iteration, exploration |
-| Verbose (structured) | 2–3 min | Best | Final canonical assets |
-
-### iCloud Placeholder Pitfall
-
-Files synced to iCloud may be "dataless" placeholders — correct file size but no readable pixel data. Always verify with `file <path>` and use local copies for reference images.
-
-## Troubleshooting
-
-| Error | Cause | Fix |
-|---|---|---|
-| `401 Unauthorized` | Expired OAuth token | `codex auth login` |
-| `Resource deadlock avoided` | iCloud placeholder | Use local copy |
-| `unable to open database file` | `keep` reflection failed | Non-fatal, ignore |
-| `No generated image found` | Sandbox not writable | Add `-s workspace-write --add-dir /target` |
-| Timeout (300s) | Prompt too verbose | Use brief prompt |
-| `No prompt provided via stdin` | Non-TTY issue | Pipe via `printf '...' \| codex exec -` |
+| Original | This Fork |
+|---|---|
+| `codex exec --image` (vision) | `analyze_image.py` / any vision model |
+| `codex exec -s workspace-write` (image gen) | `generate_image.py` → any image API |
+| `--mode imprint` post-process | Same `postprocess.py`, model-agnostic |
+| ChatGPT Plus subscription required | **Any backend** — swap the API, keep the pipeline |
 
 ## License
 
-MIT
+MIT — forked from [plntrprotocol/hermes-theia-codex-vision](https://github.com/plntrprotocol/hermes-theia-codex-vision) and [plntrprotocol/nous-branding](https://github.com/plntrprotocol/nous-branding). All upstream credit to Llovos/plntrprotocol.

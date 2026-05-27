@@ -1,0 +1,21 @@
+# Generated/test images
+test_output.jpg
+theia_cover.jpg
+output/
+banner_panels/
+
+# Prompt drafts
+theia_prompt.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment files (never commit API keys)
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
