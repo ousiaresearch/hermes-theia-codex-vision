@@ -4,6 +4,8 @@
 
 A Hermes Agent skill for image analysis and generation via the OpenAI Codex CLI.
 
+For a visual workbench that uses the image provider in your Hermes profile, choose [Ektypoma for Desktop or Webapp](https://github.com/ousiaresearch/nous-branding#choose-an-image-tool). Keep Theia for Codex CLI analysis and scripted or batch generation.
+
 ## What It Does
 
 - **Image analysis** — Describe, QA, and understand images via Codex's vision capabilities
