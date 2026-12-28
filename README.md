@@ -23,7 +23,7 @@ For a visual workbench that uses the image provider in your Hermes profile, choo
 
 Codex uses **ChatGPT Plus OAuth tokens**, not an API key. `~/.codex/auth.json` has `"auth_mode": "chatgpt"` and `"OPENAI_API_KEY": null`. If tokens are invalidated, re-auth via `codex auth login`.
 
-OpenRouter does **not** support image generation (404 on `/v1/images/generations`).
+This skill doesn't use OpenRouter. OpenRouter does generate images, through its own Image API (`POST /api/v1/images`), which needs an OpenRouter API key instead of the ChatGPT sign-in used here.
 
 ## Quick Start
 
